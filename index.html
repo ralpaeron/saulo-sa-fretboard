@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ralp Memorize</title>
+<meta name="description" content="Memorize the guitar fretboard: a random note and string every few seconds.">
+<meta name="theme-color" content="#3b2216">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ralp Memorize">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=Figtree:wght@400;600;700&display=swap">
+<style>
+/* VOICE: lively but clean, like a practice amp that is always on
+   IDEA: the fretboard itself — rosewood, nickel strings, pearl inlays
+   PICTURE: big note card + full fretboard that lights up the answer
+   COLOUR and TYPE: rosewood brown, pearl, sunburst orange; Big Shoulders + Figtree
+   LAYOUT: one column, card on top, fretboard in the middle, controls and settings below */
+:root{color-scheme:light dark;--bg:light-dark(#fbf7f2,#14100d);--ink:light-dark(#21170f,#f3ebe1);--mute:light-dark(#6f5d4e,#b8a593);--wood:#3b2216;--wood2:#2a170e;--pearl:#efe6d6;--acc:#e8590c;--acc2:light-dark(#b8410a,#ff8a3d);--card:light-dark(#fff,#1f1813);--line:light-dark(#e6dbcd,#3a2d23)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3.5vw,48px) max(5vw,16px,env(safe-area-inset-right))}
+.top{padding-top:max(clamp(20px,3.5vw,48px),env(safe-area-inset-top))}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,.big{font-family:"Big Shoulders Display",Impact,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+button,select{font:inherit;min-height:44px;border-radius:10px;cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible+span{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--wood);color:var(--pearl);padding-bottom:0}
+.top h1{font-size:clamp(32px,5vw,48px);font-weight:900}
+.top p{margin:4px 0 0;color:#d9c7b0;max-width:60ch}
+.hd{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between}
+.inst{display:none;border:2px solid var(--pearl);background:transparent;color:var(--pearl);padding:0 18px;font-weight:700}
+.inst.on{display:inline-flex;align-items:center}
+.inst:hover{background:var(--pearl);color:var(--wood)}
+.ios{display:none;margin:10px 0 0;background:rgba(239,230,214,.12);border-radius:10px;padding:10px 14px;color:var(--pearl);font-size:15px}
+.ios.on{display:block}
+.stage{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:clamp(16px,3vw,40px);align-items:center;margin-top:clamp(18px,3vw,32px);background:var(--card);color:var(--ink);border-radius:18px 18px 0 0;padding:clamp(18px,3vw,36px)}
+.ask{font-size:17px;color:var(--mute);margin:0 0 4px}
+.note{font-size:clamp(96px,16vw,180px);font-weight:900;color:var(--acc2);letter-spacing:-.01em}
+.note small{font-size:.45em;color:var(--mute);font-weight:700;margin-left:.15em}
+.on{font-size:clamp(22px,3vw,32px);font-weight:700;margin-top:6px}
+.on b{color:var(--acc2)}
+.hint{color:var(--mute);margin:6px 0 0;font-size:15px}
+.clock{position:relative;width:min(220px,100%);aspect-ratio:1;margin-inline:auto}
+.clock svg{width:100%;height:100%;transform:rotate(-90deg)}
+.clock circle{fill:none;stroke-width:10}
+.clock .tr{stroke:var(--line)}.clock .pr{stroke:var(--acc);stroke-linecap:round;transition:stroke-dashoffset .1s linear}
+.clock .t{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.clock .t span{font-family:"Big Shoulders Display",sans-serif;font-size:64px;font-weight:900;line-height:1}
+.clock .t em{font-style:normal;color:var(--mute);font-size:14px}
+@media(max-width:600px){.stage{grid-template-columns:1fr;text-align:center}.clock{width:150px}.clock .t span{font-size:46px}}
+</style>
+<header class="band top">
+  <div class="wrap">
+    <div class="hd"><h1>Ralp Memorize</h1><button class="inst" id="inst">⬇ Install app</button></div>
+    <p class="ios" id="ios">To install on iPhone: tap <b>Share</b> (the box with an arrow) in Safari, then <b>Add to Home Screen</b>.</p>
+    <p>A note and a string appear. Find it on your guitar before time runs out — then the answer is revealed.</p>
+    <section class="stage" aria-live="polite">
+      <div>
+        <p class="ask" id="round">Ready? Press Start.</p>
+        <div class="big note" id="note">E</div>
+        <div class="on" id="on">on <b>String 6</b> (low E, thickest)</div>
+        <p class="hint" id="hint">Tip: say the note name out loud as you play it.</p>
+      </div>
+      <div class="clock">
+        <svg viewBox="0 0 120 120" aria-hidden="true"><circle class="tr" cx="60" cy="60" r="52"/><circle class="pr" id="ring" cx="60" cy="60" r="52"/></svg>
+        <div class="t"><span id="sec">10</span><em>seconds</em></div>
+      </div>
+    </section>
+  </div>
+</header>
+
+<style>
+.boardband{background:var(--card);padding-top:0}
+.board{background:var(--wood2);border-radius:0 0 18px 18px;padding:clamp(10px,2vw,22px) clamp(6px,1.5vw,18px)}
+.board svg{display:block;width:100%;height:auto}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--mute);font-size:14px;margin-top:10px}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:6px}
+</style>
+<section class="band boardband">
+  <div class="wrap">
+    <div class="board"><svg id="fb" viewBox="0 0 1000 300" role="img" aria-label="Guitar fretboard, 6 strings, frets 0 to 12"></svg></div>
+    <div class="legend"><span><i style="background:var(--acc)"></i>Answer on the asked string</span><span><i style="background:#c9b9a3"></i>Same note on other strings</span><span>Fret 0 = open string</span></div>
+  </div>
+</section>
+
+<style>
+.ctrl{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn{border:2px solid var(--ink);background:transparent;color:var(--ink);padding:0 20px;font-weight:700}
+.btn.main{background:var(--acc);border-color:var(--acc);color:#fff;min-width:150px}
+.btn:hover{filter:brightness(1.08)}
+.kb{color:var(--mute);font-size:14px;margin-left:auto}
+.set{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px 28px;margin-top:24px;border-top:1px solid var(--line);padding-top:22px}
+.set h2{font-size:22px;font-weight:700;margin-bottom:8px}
+select{width:100%;border:2px solid var(--line);background:var(--card);color:var(--ink);padding:0 12px;font-size:16px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips label{position:relative}
+.chips input{position:absolute;opacity:0;inset:0}
+.chips span{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:999px;border:2px solid var(--line);font-weight:600;cursor:pointer}
+.chips input:checked+span{background:var(--wood);border-color:var(--wood);color:var(--pearl)}
+.hist{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;padding:0;list-style:none}
+.hist li{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:4px 10px;font-size:14px;white-space:nowrap}
+.hist li b{color:var(--acc2)}
+@media(max-width:600px){.kb{display:none}.ctrl{display:grid;grid-template-columns:1fr 1fr}.ctrl .btn{padding:0 10px;white-space:nowrap}#play{grid-column:1/-1}}
+</style>
+<section class="band">
+  <div class="wrap">
+    <div class="ctrl">
+      <button class="btn main" id="play">▶ Start</button>
+      <button class="btn" id="next">Next ⏭</button>
+      <button class="btn" id="show">Show answer</button>
+      <span class="kb">Keyboard: Space = start/pause · → = next · S = answer</span>
+    </div>
+
+    <div class="set">
+      <div>
+        <h2>Time per note</h2>
+        <select id="iv" aria-label="Time per note">
+          <option value="5">5 seconds</option><option value="10" selected>10 seconds</option><option value="15">15 seconds</option><option value="20">20 seconds</option><option value="30">30 seconds</option>
+        </select>
+      </div>
+      <div>
+        <h2>Notes</h2>
+        <select id="nt" aria-label="Note set">
+          <option value="nat">Naturals only (A B C D E F G)</option>
+          <option value="sh">All 12, as sharps (♯)</option>
+          <option value="all">All 12, sharps and flats (♯ / ♭)</option>
+        </select>
+      </div>
+      <div>
+        <h2>When to show the answer</h2>
+        <select id="rv" aria-label="When to show the answer">
+          <option value="3">In the last 3 seconds</option>
+          <option value="end">Only when time is up</option>
+          <option value="never">Never (button only)</option>
+          <option value="always">Always visible</option>
+        </select>
+      </div>
+      <div>
+        <h2>Sound</h2>
+        <div class="chips"><label><input type="checkbox" id="snd" checked><span>Play the note on reveal</span></label></div>
+      </div>
+      <div style="grid-column:1/-1">
+        <h2>Strings to practice</h2>
+        <div class="chips" id="strs"></div>
+      </div>
+      <div style="grid-column:1/-1">
+        <h2>Recent notes</h2>
+        <ul class="hist" id="hist"><li>Nothing yet — press Start!</li></ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const SH=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
+const FL=['C','D♭','D','E♭','E','F','G♭','G','A♭','A','B♭','B'];
+const NAT=[0,2,4,5,7,9,11];
+// string number -> open MIDI note
+const OPEN={1:64,2:59,3:55,4:50,5:45,6:40};
+const SNAME={1:'high E, thinnest',2:'B',3:'G',4:'D',5:'A',6:'low E, thickest'};
+const FRETS=12;
+let st={iv:10,nt:'nat',rv:'3',snd:true,strs:[1,2,3,4,5,6]};
+try{Object.assign(st,JSON.parse(localStorage.getItem('fbdrill')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('fbdrill',JSON.stringify(st))}catch(e){}};
+
+let cur={pc:4,name:'E',str:6},left=st.iv,running=false,shown=false,round=0,last=0,timer=null,hist=[];
+
+/* ---------- fretboard ---------- */
+let W=1000,H=300,X0=70,X1=985,Y0=30,Y1=250;
+const fx=f=>f===0?X0-28:X0+(X1-X0)*(f-.5)/FRETS; // dot centre
+const fl=f=>X0+(X1-X0)*f/FRETS; // fret line
+const sy=s=>Y0+(Y1-Y0)*(s-1)/5;
+function drawBoard(){
+  const nw=($('fb').parentNode.clientWidth||1000)<600;
+  W=nw?560:1000;H=nw?330:300;X0=nw?84:70;X1=W-12;Y0=nw?28:30;Y1=nw?272:250;
+  $('fb').setAttribute('viewBox',`0 0 ${W} ${H}`);
+  let h=`<rect x="${X0}" y="${Y0-14}" width="${X1-X0}" height="${Y1-Y0+28}" rx="4" fill="#4a2c1c"/>`;
+  [3,5,7,9].forEach(f=>h+=`<circle cx="${fx(f)}" cy="${(Y0+Y1)/2}" r="11" fill="#efe6d6" opacity=".85"/>`);
+  h+=`<circle cx="${fx(12)}" cy="${sy(2)+22}" r="11" fill="#efe6d6" opacity=".85"/><circle cx="${fx(12)}" cy="${sy(5)-22}" r="11" fill="#efe6d6" opacity=".85"/>`;
+  h+=`<rect x="${X0-6}" y="${Y0-14}" width="10" height="${Y1-Y0+28}" fill="#efe6d6"/>`;
+  for(let f=1;f<=FRETS;f++)h+=`<line x1="${fl(f)}" x2="${fl(f)}" y1="${Y0-14}" y2="${Y1+14}" stroke="#b9b2a8" stroke-width="4"/>`;
+  for(let s=1;s<=6;s++){
+    const on=st.strs.includes(s);
+    h+=`<line x1="${X0-44}" x2="${X1}" y1="${sy(s)}" y2="${sy(s)}" stroke="#d8d2c8" stroke-width="${1.5+s*.7}" opacity="${on?1:.35}"/>`;
+    h+=`<text x="6" y="${sy(s)+8}" fill="#efe6d6" font-size="24" font-weight="700" font-family="Figtree,sans-serif" opacity="${on?1:.45}">${s}</text>`;
+  }
+  for(let f=0;f<=FRETS;f++)h+=`<text x="${fx(f)}" y="${H-6}" text-anchor="middle" fill="#c9b9a3" font-size="24" font-family="Figtree,sans-serif">${f}</text>`;
+  h+='<g id="dots"></g>';
+  $('fb').innerHTML=h;
+}
+function drawDots(){
+  const g=$('dots');if(!g)return;
+  if(!shown){g.innerHTML='';return}
+  let h='';
+  for(let s=1;s<=6;s++)for(let f=0;f<=FRETS;f++){
+    if((OPEN[s]+f)%12!==cur.pc)continue;
+    const main=s===cur.str,x=fx(f),y=sy(s);
+    h+=`<circle cx="${x}" cy="${y}" r="${main?20:15}" fill="${main?'#e8590c':'#c9b9a3'}" stroke="${main?'#fff':'none'}" stroke-width="3"/>`;
+    h+=`<text x="${x}" y="${y+(main?8:6)}" text-anchor="middle" fill="${main?'#fff':'#2a170e'}" font-size="${main?22:17}" font-weight="700" font-family="Figtree,sans-serif">${f}</text>`;
+  }
+  g.innerHTML=h;
+}
+
+/* ---------- sound ---------- */
+let ac=null;
+function audio(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch(e){ac=null}}
+function pluck(midi){
+  if(!st.snd||!ac)return;
+  try{
+    const t=ac.currentTime,fq=440*2**((midi-69)/12);
+    const o=ac.createOscillator(),o2=ac.createOscillator(),g=ac.createGain(),lp=ac.createBiquadFilter();
+    o.type='triangle';o2.type='sawtooth';o.frequency.value=fq;o2.frequency.value=fq;
+    lp.type='lowpass';lp.frequency.setValueAtTime(fq*8,t);lp.frequency.exponentialRampToValueAtTime(fq*1.5,t+.6);
+    const g2=ac.createGain();g2.gain.value=.25;
+    o.connect(g);o2.connect(g2);g2.connect(g);g.connect(lp);lp.connect(ac.destination);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.35,t+.008);g.gain.exponentialRampToValueAtTime(.001,t+1.8);
+    o.start(t);o2.start(t);o.stop(t+1.9);o2.stop(t+1.9);
+  }catch(e){}
+}
+function firstFret(){for(let f=0;f<=FRETS;f++)if((OPEN[cur.str]+f)%12===cur.pc)return f;return 0}
+
+/* ---------- logic ---------- */
+function pick(){
+  const pool=st.nt==='nat'?NAT:[...Array(12).keys()];
+  const strs=st.strs.length?st.strs:[1,2,3,4,5,6];
+  let pc,s,k,tries=0;
+  do{pc=pool[Math.floor(Math.random()*pool.length)];s=strs[Math.floor(Math.random()*strs.length)];k=pc*10+s;tries++}while(k===last&&tries<20);
+  last=k;
+  const name=st.nt==='all'&&!NAT.includes(pc)&&Math.random()<.5?FL[pc]:SH[pc];
+  cur={pc,name,str:s};
+}
+function render(){
+  const n=cur.name,acc=n.length>1?`<small>${n[1]}</small>`:'';
+  $('note').innerHTML=n[0]+acc;
+  $('on').innerHTML=`on <b>String ${cur.str}</b> (${SNAME[cur.str]})`;
+  $('round').textContent=round?`Round ${round} — find this note:`:'Ready? Press Start.';
+  $('hint').textContent=shown?`Answer: fret ${firstFret()} on string ${cur.str}${firstFret()+12<=FRETS?` (and fret ${firstFret()+12})`:''}.`:'Find it on your guitar…';
+  drawDots();tick();
+}
+function tick(){
+  $('sec').textContent=Math.ceil(left);
+  const c=2*Math.PI*52;$('ring').style.strokeDasharray=c;$('ring').style.strokeDashoffset=c*(1-left/st.iv);
+}
+function reveal(){if(shown)return;shown=true;render();pluck(OPEN[cur.str]+firstFret())}
+function next(){
+  if(round){hist.unshift(cur);hist=hist.slice(0,10);
+    $('hist').innerHTML=hist.map(h=>`<li><b>${h.name}</b> · S${h.str} · fret ${(()=>{for(let f=0;f<=FRETS;f++)if((OPEN[h.str]+f)%12===h.pc)return f})()}</li>`).join('')}
+  round++;pick();left=st.iv;shown=st.rv==='always';render();if(shown)pluck(OPEN[cur.str]+firstFret());
+}
+function loop(){
+  left=Math.max(0,left-.1);
+  if(st.rv==='3'&&left<=3)reveal();
+  if(left<=0){if(st.rv==='end'){reveal();left=0;tick();clearInterval(timer);setTimeout(()=>{if(running){next();timer=setInterval(loop,100)}},1500);return}next()}
+  tick();
+}
+function play(){audio();running=!running;$('play').textContent=running?'⏸ Pause':'▶ Resume';
+  if(running){if(!round)next();timer=setInterval(loop,100)}else clearInterval(timer)}
+
+/* ---------- settings ---------- */
+$('strs').innerHTML=[1,2,3,4,5,6].map(s=>`<label><input type="checkbox" value="${s}" ${st.strs.includes(s)?'checked':''}><span>String ${s} · ${SNAME[s].split(',')[0]}</span></label>`).join('');
+$('strs').addEventListener('change',()=>{const v=[...$('strs').querySelectorAll('input:checked')].map(i=>+i.value);
+  if(!v.length){$('strs').querySelector('input').checked=true;v.push(1)}st.strs=v;save();drawBoard();drawDots()});
+$('iv').value=st.iv;$('nt').value=st.nt;$('rv').value=st.rv;$('snd').checked=st.snd;
+$('iv').onchange=e=>{st.iv=+e.target.value;left=Math.min(left,st.iv);save();tick()};
+$('nt').onchange=e=>{st.nt=e.target.value;save()};
+$('rv').onchange=e=>{st.rv=e.target.value;save();if(st.rv==='always')reveal()};
+$('snd').onchange=e=>{st.snd=e.target.checked;save();if(st.snd)audio()};
+$('play').onclick=play;
+$('next').onclick=()=>{audio();next()};
+$('show').onclick=()=>{audio();reveal()};
+document.addEventListener('keydown',e=>{if(['SELECT','INPUT','BUTTON'].includes(e.target.tagName))return;
+  if(e.key===' '){e.preventDefault();play()}else if(e.key==='ArrowRight'){audio();next()}else if(e.key==='s'||e.key==='S'){audio();reveal()}});
+
+drawBoard();left=st.iv;render();
+let bw=0;const bro=new ResizeObserver(()=>{const w=$('fb').parentNode.clientWidth<600;if(w!==bw){bw=w;drawBoard();drawDots()}});bro.observe($('fb').parentNode);
+
+/* ---------- install on phone (PWA) ---------- */
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+let dp=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;if(!standalone)$('inst').classList.add('on')});
+$('inst').onclick=async()=>{if(!dp)return;dp.prompt();try{await dp.userChoice}catch(e){}dp=null;$('inst').classList.remove('on')};
+window.addEventListener('appinstalled',()=>$('inst').classList.remove('on'));
+if(!standalone&&/iphone|ipad|ipod/i.test(navigator.userAgent))$('ios').classList.add('on');
+}
+</script>
+</body>
+</html>
