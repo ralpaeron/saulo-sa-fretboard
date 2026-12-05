@@ -177,7 +177,7 @@ let st={iv:10,nt:'nat',rv:'3',snd:true,strs:[1,2,3,4,5,6]};
 try{Object.assign(st,JSON.parse(localStorage.getItem('fbdrill')||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem('fbdrill',JSON.stringify(st))}catch(e){}};
 
-let cur={pc:4,name:'E',str:6},left=st.iv,running=false,shown=false,round=0,last=0,timer=null,hist=[];
+let cur={pc:4,name:'E',str:6},left=st.iv,running=false,shown=false,round=0,timer=null,hist=[];
 
 /* ---------- fretboard ---------- */
 let W=1000,H=300,X0=70,X1=985,Y0=30,Y1=250;
@@ -234,12 +234,20 @@ function pluck(midi){
 function firstFret(){for(let f=0;f<=FRETS;f++)if((OPEN[cur.str]+f)%12===cur.pc)return f;return 0}
 
 /* ---------- logic ---------- */
+let bag=[],bagKey='',lastStr=0,lastPc=-1;
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function pick(){
   const pool=st.nt==='nat'?NAT:[...Array(12).keys()];
   const strs=st.strs.length?st.strs:[1,2,3,4,5,6];
-  let pc,s,k,tries=0;
-  do{pc=pool[Math.floor(Math.random()*pool.length)];s=strs[Math.floor(Math.random()*strs.length)];k=pc*10+s;tries++}while(k===last&&tries<20);
-  last=k;
+  const key=st.nt+'|'+strs.join('');
+  if(key!==bagKey||!bag.length){bagKey=key;bag=[];
+    // every note on every string once, shuffled like a deck of cards
+    pool.forEach(pc=>strs.forEach(s=>bag.push([pc,s])));shuffle(bag)}
+  // prefer a card whose string AND note differ from the last one, then just the string
+  let i=bag.findIndex(([pc,s])=>s!==lastStr&&pc!==lastPc);
+  if(i<0)i=bag.findIndex(([pc,s])=>s!==lastStr);
+  if(i<0)i=0;
+  const [pc,s]=bag.splice(i,1)[0];lastStr=s;lastPc=pc;
   const name=st.nt==='all'&&!NAT.includes(pc)&&Math.random()<.5?FL[pc]:SH[pc];
   cur={pc,name,str:s};
 }
